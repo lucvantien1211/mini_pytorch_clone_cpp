@@ -792,3 +792,68 @@ TEST(SumBackwardTest, GradientComputationDoesNotBuildGraph) {
     EXPECT_EQ(grad_x.grad_fn(), nullptr);
     EXPECT_TRUE(mt::is_grad_enabled());
 }
+
+TEST(MeanBackwardTest, ComputesGradientForAllElements) {
+    mt::Tensor x = mt::ones({2, 3}, true);
+
+    mt::Tensor y = x.mean();
+    float g = 1.0f / 6.0f;
+    y.backward();
+
+    expect_values(x.grad(), {g, g, g, g, g, g});
+}
+
+TEST(MeanBackwardTest, ComputesGradientAlongDimension0) {
+    mt::Tensor x = mt::ones({2, 3}, true);
+
+    mt::Tensor y = x.mean(0);
+    mt::Tensor grad = mt::Tensor({3});
+
+    grad.at({0}) = 2.0f;
+    grad.at({1}) = 4.0f;
+    grad.at({2}) = 6.0f;
+
+    y.backward_propagate(grad);
+
+    expect_values(x.grad(), {1.0f, 2.0f, 3.0f, 1.0f, 2.0f, 3.0f});
+}
+
+TEST(MeanBackwardTest, ComputesGradientAlongDimension1) {
+    mt::Tensor x = mt::ones({2, 3}, true);
+
+    mt::Tensor y = x.mean(1);
+    mt::Tensor grad({2});
+
+    grad.at({0}) = 6.0f;
+    grad.at({1}) = 9.0f;
+
+    y.backward_propagate(grad);
+
+    expect_values(x.grad(), {2.0f, 2.0f, 2.0f, 3.0f, 3.0f, 3.0f});
+}
+
+TEST(MeanBackwardTest, HandlesNonContiguousInput) {
+    mt::Tensor base = mt::ones({3, 2}, true);
+    mt::Tensor x = base.transpose(0, 1);
+
+    mt::Tensor y = x.mean(1);
+
+    mt::Tensor grad({2});
+    grad.at({0}) = 3.0f;
+    grad.at({1}) = 6.0f;
+
+    y.backward_propagate(grad);
+
+    expect_values(x.grad(), {1.0f, 1.0f, 1.0f, 2.0f, 2.0f, 2.0f});
+}
+
+TEST(MeanBackwardTest, DoesNotBuildGraphDuringBackward) {
+    mt::Tensor x = mt::ones({2, 3}, true);
+    mt::Tensor y = x.mean(1);
+
+    mt::Tensor grad = mt::ones({2}, true);
+
+    y.backward_propagate(grad);
+
+    EXPECT_FALSE(x.grad().requires_grad());
+}

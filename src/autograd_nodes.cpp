@@ -1,5 +1,6 @@
 #include "mini_torch/autograd_nodes.h"
 
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -163,12 +164,14 @@ void MatmulBackwardNode::backward(const Tensor& grad_output) {
 }
 
 // SumBackwardNode
-SumBackwardNode::SumBackwardNode(const mt::Tensor& input) : input_(input) {
-    is_all_dim_reduction_ = true;
-}
-
-SumBackwardNode::SumBackwardNode(const mt::Tensor& input, size_t dim) : input_(input), dim_(dim) {
-    is_all_dim_reduction_ = false;
+SumBackwardNode::SumBackwardNode(const mt::Tensor& input, std::optional<size_t> dim)
+    : input_(input) {
+    if (dim.has_value()) {
+        dim_ = *dim;
+        is_all_dim_reduction_ = false;
+    } else {
+        is_all_dim_reduction_ = true;
+    }
 }
 
 const Tensor& SumBackwardNode::input() const { return input_; }
@@ -190,6 +193,54 @@ void SumBackwardNode::backward(const Tensor& grad_output) {
             }
         } else {
             grad_input = grad_output.unsqueeze(dim_).expand(input_.shape());
+        }
+
+        input_.backward_propagate(grad_input);
+    }
+}
+
+// MeanBackwardNode
+MeanBackwardNode::MeanBackwardNode(const mt::Tensor& input, std::optional<size_t> dim)
+    : input_(input) {
+    if (dim.has_value()) {
+        dim_ = *dim;
+        is_all_dim_reduction_ = false;
+    } else {
+        is_all_dim_reduction_ = true;
+    }
+}
+
+const Tensor& MeanBackwardNode::input() const { return input_; }
+
+std::string MeanBackwardNode::name() const { return "MeanBackward"; }
+
+void MeanBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input(input_.shape(), false);
+
+        if (is_all_dim_reduction_) {
+            const float scale = 1.0f / static_cast<float>(input_.numel());
+
+            const float grad_value = grad_output.item() * scale;
+
+            IndexIterator iter(input_.shape());
+
+            while (!iter.done()) {
+                grad_input.at(iter.index()) = grad_value;
+                iter.next();
+            }
+        } else {
+            const float scale = 1.0f / static_cast<float>(input_.shape()[dim_]);
+
+            Tensor expanded_grad = grad_output.unsqueeze(dim_).expand(input_.shape());
+
+            IndexIterator iter(input_.shape());
+
+            while (!iter.done()) {
+                const auto idx = iter.index();
+                grad_input.at(idx) = expanded_grad.at(idx) * scale;
+                iter.next();
+            }
         }
 
         input_.backward_propagate(grad_input);

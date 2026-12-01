@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <vector>
 
 #include "mini_torch/autograd.h"
@@ -99,8 +100,23 @@ class SumBackwardNode : public mt::Node {
     bool is_all_dim_reduction_;
 
    public:
-    SumBackwardNode(const mt::Tensor& input);
-    SumBackwardNode(const mt::Tensor& input, size_t dim);
+    SumBackwardNode(const mt::Tensor& input, std::optional<size_t> dim);
+
+    const Tensor& input() const;
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
+class MeanBackwardNode : public mt::Node {
+   private:
+    mt::Tensor input_;
+    size_t dim_;
+    bool is_all_dim_reduction_;
+
+   public:
+    MeanBackwardNode(const mt::Tensor& input, std::optional<size_t> dim);
 
     const Tensor& input() const;
 

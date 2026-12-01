@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -12,6 +13,48 @@
 #include "mini_torch/utils.h"
 
 namespace mt {
+// Private Methods
+Tensor Tensor::reduce_sum_forward(const Tensor& input, std::optional<size_t> dim,
+                                  bool requires_grad) const {
+    if (dim.has_value() && *dim >= input.ndim()) {
+        throw std::out_of_range("Dimension index out of range");
+    }
+
+    std::vector<size_t> out_shape =
+        dim.has_value() ? remove_dims(input.shape(), {*dim}) : std::vector<size_t>{1};
+
+    Tensor out(out_shape, requires_grad);
+
+    if (!dim.has_value()) {
+        IndexIterator iter(input.shape());
+
+        while (!iter.done()) {
+            out.storage_at(0) += input.at(iter.index());
+            iter.next();
+        }
+
+        return out;
+    }
+
+    const size_t reduce_dim = *dim;
+    IndexIterator iter(out_shape);
+
+    while (!iter.done()) {
+        const auto out_idx = iter.index();
+        float sum = 0.0f;
+
+        for (size_t i = 0; i < input.shape()[reduce_dim]; ++i) {
+            auto input_idx = insert_dim(out_idx, reduce_dim, i);
+            sum += input.at(input_idx);
+        }
+
+        out.at(out_idx) = sum;
+        iter.next();
+    }
+
+    return out;
+}
+
 // Constructor
 Tensor::Tensor() : impl_(std::make_shared<TensorImpl>()) {}
 
@@ -384,47 +427,21 @@ Tensor Tensor::operator/(const Tensor& tensor) const {
 }
 
 Tensor Tensor::sum() const {
-    bool requires_grad = is_grad_enabled() && (this->requires_grad());
-    Tensor out({1}, requires_grad);
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
 
-    IndexIterator iter(shape());
-
-    while (!iter.done()) {
-        out.storage_at(0) += this->at(iter.index());
-        iter.next();
-    }
+    Tensor out = reduce_sum_forward(*this, std::nullopt, requires_grad);
 
     if (requires_grad) {
-        out.impl_->set_grad_fn(std::make_shared<SumBackwardNode>(*this));
+        out.impl_->set_grad_fn(std::make_shared<SumBackwardNode>(*this, std::nullopt));
     }
 
     return out;
 }
 
 Tensor Tensor::sum(size_t dim) const {
-    if (dim >= ndim()) {
-        throw std::out_of_range("Dimension index out of range");
-    }
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
 
-    std::vector<size_t> out_shape = remove_dims(shape(), {dim});
-    bool requires_grad = is_grad_enabled() && (this->requires_grad());
-    Tensor out(out_shape, requires_grad);
-
-    IndexIterator iter(out_shape);
-
-    while (!iter.done()) {
-        std::vector<size_t> out_idx = iter.index();
-        float sum = 0;
-
-        for (size_t i = 0; i < shape()[dim]; i++) {
-            std::vector<size_t> input_idx = insert_dim(out_idx, dim, i);
-            sum += this->at(input_idx);
-        }
-
-        out.at(out_idx) = sum;
-
-        iter.next();
-    }
+    Tensor out = reduce_sum_forward(*this, dim, requires_grad);
 
     if (requires_grad) {
         out.impl_->set_grad_fn(std::make_shared<SumBackwardNode>(*this, dim));
@@ -434,20 +451,36 @@ Tensor Tensor::sum(size_t dim) const {
 }
 
 Tensor Tensor::mean() const {
-    Tensor out({1});
-    float cumsum = sum().item();
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
 
-    out.storage_at(0) = cumsum / numel();
+    Tensor out = reduce_sum_forward(*this, std::nullopt, requires_grad);
+
+    out.storage_at(0) /= static_cast<float>(numel());
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<MeanBackwardNode>(*this, std::nullopt));
+    }
 
     return out;
 }
 
 Tensor Tensor::mean(size_t dim) const {
-    if (dim >= ndim()) {
-        throw std::out_of_range("Dimension index out of range");
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
+
+    Tensor out = reduce_sum_forward(*this, dim, requires_grad);
+
+    const float scale = 1.0f / static_cast<float>(shape()[dim]);
+
+    IndexIterator iter(out.shape());
+
+    while (!iter.done()) {
+        out.at(iter.index()) *= scale;
+        iter.next();
     }
 
-    Tensor out = sum(dim) / shape()[dim];
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<MeanBackwardNode>(*this, dim));
+    }
 
     return out;
 }

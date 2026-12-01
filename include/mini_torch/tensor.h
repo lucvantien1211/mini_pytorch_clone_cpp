@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "mini_torch/tensor_impl.h"
@@ -9,6 +10,8 @@ namespace mt {
 class Tensor {
    private:
     std::shared_ptr<TensorImpl> impl_;
+    Tensor reduce_sum_forward(const Tensor& input, std::optional<size_t> dim,
+                              bool requires_grad) const;
 
    public:
     // Constructors

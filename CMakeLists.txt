@@ -55,8 +55,13 @@ add_executable(test_tensor
     tests/math/test_matmul.cpp
     tests/math/test_unary_ops.cpp
 
+    tests/autograd/test_autograd_core.cpp
+    tests/autograd/test_binary_ops_backward.cpp
+    tests/autograd/test_matmul_backward.cpp
+    tests/autograd/test_reduction_backward.cpp
+    tests/autograd/test_unary_ops_backward.cpp
+
     tests/nn/test_nn.cpp
-    tests/nn/test_autograd.cpp
 )
 
 target_link_libraries(test_tensor

@@ -56,10 +56,6 @@ Tensor reduce_to_shape(const Tensor& grad, const std::vector<size_t>& target_sha
 AddBackwardNode::AddBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs)
     : lhs_(lhs), rhs_(rhs) {};
 
-const Tensor& AddBackwardNode::lhs() const { return lhs_; }
-
-const Tensor& AddBackwardNode::rhs() const { return rhs_; }
-
 std::string AddBackwardNode::name() const { return "AddBackward"; }
 
 void AddBackwardNode::backward(const Tensor& grad_output) {
@@ -77,10 +73,6 @@ void AddBackwardNode::backward(const Tensor& grad_output) {
 // SubBackwardNode
 SubBackwardNode::SubBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs)
     : lhs_(lhs), rhs_(rhs) {};
-
-const Tensor& SubBackwardNode::lhs() const { return lhs_; }
-
-const Tensor& SubBackwardNode::rhs() const { return rhs_; }
 
 std::string SubBackwardNode::name() const { return "SubBackward"; }
 
@@ -100,10 +92,6 @@ void SubBackwardNode::backward(const Tensor& grad_output) {
 MulBackwardNode::MulBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs)
     : lhs_(lhs), rhs_(rhs) {};
 
-const Tensor& MulBackwardNode::lhs() const { return lhs_; }
-
-const Tensor& MulBackwardNode::rhs() const { return rhs_; }
-
 std::string MulBackwardNode::name() const { return "MulBackward"; }
 
 void MulBackwardNode::backward(const Tensor& grad_output) {
@@ -121,10 +109,6 @@ void MulBackwardNode::backward(const Tensor& grad_output) {
 // DivBackwardNode
 DivBackwardNode::DivBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs)
     : lhs_(lhs), rhs_(rhs) {};
-
-const Tensor& DivBackwardNode::lhs() const { return lhs_; }
-
-const Tensor& DivBackwardNode::rhs() const { return rhs_; }
 
 std::string DivBackwardNode::name() const { return "DivBackward"; }
 
@@ -144,10 +128,6 @@ void DivBackwardNode::backward(const Tensor& grad_output) {
 // MatmulBackwardNode
 MatmulBackwardNode::MatmulBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs)
     : lhs_(lhs), rhs_(rhs) {};
-
-const Tensor& MatmulBackwardNode::lhs() const { return lhs_; }
-
-const Tensor& MatmulBackwardNode::rhs() const { return rhs_; }
 
 std::string MatmulBackwardNode::name() const { return "MatmulBackward"; }
 
@@ -173,8 +153,6 @@ SumBackwardNode::SumBackwardNode(const mt::Tensor& input, std::optional<size_t> 
         is_all_dim_reduction_ = true;
     }
 }
-
-const Tensor& SumBackwardNode::input() const { return input_; }
 
 std::string SumBackwardNode::name() const { return "SumBackward"; }
 
@@ -209,8 +187,6 @@ MeanBackwardNode::MeanBackwardNode(const mt::Tensor& input, std::optional<size_t
         is_all_dim_reduction_ = true;
     }
 }
-
-const Tensor& MeanBackwardNode::input() const { return input_; }
 
 std::string MeanBackwardNode::name() const { return "MeanBackward"; }
 
@@ -250,8 +226,6 @@ void MeanBackwardNode::backward(const Tensor& grad_output) {
 // ReLuBackwardNode
 ReluBackwardNode::ReluBackwardNode(const Tensor& input) : input_(input) {};
 
-const Tensor& ReluBackwardNode::input() const { return input_; }
-
 std::string ReluBackwardNode::name() const { return "ReLUBackward"; }
 
 void ReluBackwardNode::backward(const Tensor& grad_output) {
@@ -266,6 +240,30 @@ void ReluBackwardNode::backward(const Tensor& grad_output) {
             iter.next();
         }
 
+        input_.backward_propagate(grad_input);
+    }
+}
+
+// ExpBackwardNode
+ExpBackwardNode::ExpBackwardNode(const Tensor& input) : input_(input) {}
+
+std::string ExpBackwardNode::name() const { return "ExpBackward"; }
+
+void ExpBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = grad_output * input_.exp();
+        input_.backward_propagate(grad_input);
+    }
+}
+
+// LogBackwardNode
+LogBackwardNode::LogBackwardNode(const Tensor& input) : input_(input) {}
+
+std::string LogBackwardNode::name() const { return "LogBackward"; }
+
+void LogBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = grad_output / input_;
         input_.backward_propagate(grad_input);
     }
 }

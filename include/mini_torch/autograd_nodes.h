@@ -16,10 +16,6 @@ class AddBackwardNode : public mt::Node {
    public:
     AddBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs);
 
-    const Tensor& lhs() const;
-
-    const Tensor& rhs() const;
-
     std::string name() const override;
 
     void backward(const Tensor& grad_output) override;
@@ -32,10 +28,6 @@ class SubBackwardNode : public mt::Node {
 
    public:
     SubBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs);
-
-    const Tensor& lhs() const;
-
-    const Tensor& rhs() const;
 
     std::string name() const override;
 
@@ -50,10 +42,6 @@ class MulBackwardNode : public mt::Node {
    public:
     MulBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs);
 
-    const Tensor& lhs() const;
-
-    const Tensor& rhs() const;
-
     std::string name() const override;
 
     void backward(const Tensor& grad_output) override;
@@ -67,10 +55,6 @@ class DivBackwardNode : public mt::Node {
    public:
     DivBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs);
 
-    const Tensor& lhs() const;
-
-    const Tensor& rhs() const;
-
     std::string name() const override;
 
     void backward(const Tensor& grad_output) override;
@@ -83,10 +67,6 @@ class MatmulBackwardNode : public mt::Node {
 
    public:
     MatmulBackwardNode(const mt::Tensor& lhs, const mt::Tensor& rhs);
-
-    const Tensor& lhs() const;
-
-    const Tensor& rhs() const;
 
     std::string name() const override;
 
@@ -102,8 +82,6 @@ class SumBackwardNode : public mt::Node {
    public:
     SumBackwardNode(const mt::Tensor& input, std::optional<size_t> dim);
 
-    const Tensor& input() const;
-
     std::string name() const override;
 
     void backward(const Tensor& grad_output) override;
@@ -118,8 +96,6 @@ class MeanBackwardNode : public mt::Node {
    public:
     MeanBackwardNode(const mt::Tensor& input, std::optional<size_t> dim);
 
-    const Tensor& input() const;
-
     std::string name() const override;
 
     void backward(const Tensor& grad_output) override;
@@ -132,7 +108,29 @@ class ReluBackwardNode : public Node {
    public:
     explicit ReluBackwardNode(const Tensor& input);
 
-    const Tensor& input() const;
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
+class ExpBackwardNode : public Node {
+   private:
+    Tensor input_;
+
+   public:
+    explicit ExpBackwardNode(const Tensor& input);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
+class LogBackwardNode : public Node {
+   private:
+    Tensor input_;
+
+   public:
+    explicit LogBackwardNode(const Tensor& input);
 
     std::string name() const override;
 

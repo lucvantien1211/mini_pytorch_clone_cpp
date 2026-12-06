@@ -588,7 +588,8 @@ Tensor Tensor::matmul(const Tensor& tensor) const {
 
 Tensor Tensor::relu() const {
     std::vector<size_t> out_shape = shape();
-    Tensor out(out_shape, requires_grad());
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
+    Tensor out(out_shape, requires_grad);
 
     IndexIterator iter(out_shape);
 
@@ -600,7 +601,7 @@ Tensor Tensor::relu() const {
         iter.next();
     }
 
-    if (requires_grad()) {
+    if (requires_grad) {
         out.impl_->set_grad_fn(std::make_shared<ReluBackwardNode>(*this));
     }
 
@@ -609,7 +610,8 @@ Tensor Tensor::relu() const {
 
 Tensor Tensor::exp() const {
     std::vector<size_t> out_shape = shape();
-    Tensor out(out_shape);
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
+    Tensor out(out_shape, requires_grad);
 
     IndexIterator iter(out_shape);
 
@@ -621,12 +623,17 @@ Tensor Tensor::exp() const {
         iter.next();
     }
 
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<ExpBackwardNode>(*this));
+    }
+
     return out;
 }
 
 Tensor Tensor::log() const {
     std::vector<size_t> out_shape = shape();
-    Tensor out(out_shape);
+    const bool requires_grad = is_grad_enabled() && this->requires_grad();
+    Tensor out(out_shape, requires_grad);
 
     IndexIterator iter(out_shape);
 
@@ -636,6 +643,10 @@ Tensor Tensor::log() const {
         out.at(idx) = std::log(this->at(idx));
 
         iter.next();
+    }
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<LogBackwardNode>(*this));
     }
 
     return out;

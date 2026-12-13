@@ -88,6 +88,9 @@ class Tensor {
     Tensor relu() const;
     Tensor exp() const;
     Tensor log() const;
+
+    // Friend functions
+    friend Tensor cross_entropy(const Tensor& logits, const Tensor& targets);
 };
 
 // Tensor - scalar operators for: scalar + - * / tensor

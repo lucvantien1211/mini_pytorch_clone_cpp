@@ -1,5 +1,6 @@
 #include "mini_torch/autograd_nodes.h"
 
+#include <cmath>
 #include <optional>
 #include <stdexcept>
 #include <vector>
@@ -265,6 +266,49 @@ void LogBackwardNode::backward(const Tensor& grad_output) {
     if (input_.requires_grad()) {
         Tensor grad_input = grad_output / input_;
         input_.backward_propagate(grad_input);
+    }
+}
+
+// CrossEntropyBackwardNode
+CrossEntropyBackwardNode::CrossEntropyBackwardNode(const Tensor& logits, const Tensor& targets)
+    : logits_(logits), targets_(targets) {}
+
+std::string CrossEntropyBackwardNode::name() const { return "CrossEntropyBackward"; }
+
+void CrossEntropyBackwardNode::backward(const Tensor& grad_output) {
+    if (logits_.requires_grad()) {
+        const auto& shape = logits_.shape();
+        const size_t batch_size = shape[0];
+        const size_t num_classes = shape[1];
+
+        Tensor grad_logits(shape);
+
+        for (size_t i = 0; i < batch_size; ++i) {
+            float max_logit = logits_.at({i, 0});
+
+            for (size_t j = 1; j < num_classes; ++j) {
+                max_logit = std::max(max_logit, logits_.at({i, j}));
+            }
+
+            float exp_sum = 0.0f;
+
+            for (size_t j = 0; j < num_classes; ++j) {
+                exp_sum += std::exp(logits_.at({i, j}) - max_logit);
+            }
+
+            const size_t target = static_cast<size_t>(targets_.at({i}));
+
+            for (size_t j = 0; j < num_classes; ++j) {
+                float prob = std::exp(logits_.at({i, j}) - max_logit) / exp_sum;
+
+                if (j == target) {
+                    prob -= 1.0f;
+                }
+
+                grad_logits.at({i, j}) = prob * grad_output.item() / batch_size;
+            }
+        }
+        logits_.backward_propagate(grad_logits);
     }
 }
 }  // namespace mt

@@ -136,4 +136,17 @@ class LogBackwardNode : public Node {
 
     void backward(const Tensor& grad_output) override;
 };
+
+class CrossEntropyBackwardNode : public Node {
+   private:
+    Tensor logits_;
+    Tensor targets_;
+
+   public:
+    CrossEntropyBackwardNode(const Tensor& logits, const Tensor& targets);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
 }  // namespace mt

@@ -23,6 +23,7 @@ add_library(mini_torch STATIC
     src/tensor_iterator.cpp
     src/nn.cpp
     src/autograd_nodes.cpp
+    src/loss.cpp
 )
 
 # =========================================
@@ -54,12 +55,14 @@ add_executable(test_tensor
     tests/math/test_reduction.cpp
     tests/math/test_matmul.cpp
     tests/math/test_unary_ops.cpp
+    tests/math/test_cross_entropy_loss.cpp
 
     tests/autograd/test_autograd_core.cpp
     tests/autograd/test_binary_ops_backward.cpp
     tests/autograd/test_matmul_backward.cpp
     tests/autograd/test_reduction_backward.cpp
     tests/autograd/test_unary_ops_backward.cpp
+    tests/autograd/test_cross_entropy_loss_backward.cpp
 
     tests/nn/test_nn.cpp
 )

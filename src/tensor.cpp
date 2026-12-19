@@ -212,12 +212,19 @@ Tensor Tensor::reshape(const std::vector<size_t>& new_shape) const {
         throw std::invalid_argument("Cannot reshape tensor: number of elements mismatch");
     }
 
+    bool requires_grad = is_grad_enabled() && this->requires_grad();
     std::vector<size_t> new_stride = TensorImpl::compute_stride(new_shape);
 
     auto new_impl = std::make_shared<TensorImpl>(impl_->storage(), new_shape, new_stride,
-                                                 impl_->storage_offset(), impl_->requires_grad());
+                                                 impl_->storage_offset(), requires_grad);
 
-    return Tensor(new_impl);
+    Tensor out(new_impl);
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<ReshapeBackwardNode>(*this));
+    }
+
+    return out;
 }
 
 Tensor Tensor::flatten() const { return reshape({numel()}); }
@@ -238,6 +245,7 @@ Tensor Tensor::permute(const std::vector<size_t>& dims) const {
         throw std::out_of_range("Dimension index out of range");
     }
 
+    bool requires_grad = is_grad_enabled() && this->requires_grad();
     std::vector<size_t> new_shape(ndim());
     std::vector<size_t> new_stride(ndim());
     for (size_t i = 0; i < ndim(); ++i) {
@@ -245,9 +253,15 @@ Tensor Tensor::permute(const std::vector<size_t>& dims) const {
         new_stride[i] = stride()[dims[i]];
     }
     auto new_impl = std::make_shared<TensorImpl>(impl_->storage(), new_shape, new_stride,
-                                                 impl_->storage_offset(), impl_->requires_grad());
+                                                 impl_->storage_offset(), requires_grad);
 
-    return Tensor(new_impl);
+    Tensor out(new_impl);
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<PermuteBackwardNode>(*this, dims));
+    }
+
+    return out;
 }
 
 Tensor Tensor::transpose(size_t dim0, size_t dim1) const {

@@ -311,4 +311,34 @@ void CrossEntropyBackwardNode::backward(const Tensor& grad_output) {
         logits_.backward_propagate(grad_logits);
     }
 }
+
+// ReshapeBackwardNode
+ReshapeBackwardNode::ReshapeBackwardNode(const Tensor& input)
+    : input_(input), input_shape_(input.shape()) {}
+
+std::string ReshapeBackwardNode::name() const { return "ReshapeBackward"; }
+
+void ReshapeBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = grad_output.reshape(input_shape_);
+        input_.backward_propagate(grad_input);
+    }
+}
+
+// PermuteBackwardNode
+PermuteBackwardNode::PermuteBackwardNode(const Tensor& input, const std::vector<size_t>& dims)
+    : input_(input), inverse_dims_(dims.size()) {
+    for (size_t i = 0; i < dims.size(); ++i) {
+        inverse_dims_[dims[i]] = i;
+    }
+}
+
+std::string PermuteBackwardNode::name() const { return "PermuteBackward"; }
+
+void PermuteBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = grad_output.permute(inverse_dims_);
+        input_.backward_propagate(grad_input);
+    }
+}
 }  // namespace mt

@@ -149,4 +149,31 @@ class CrossEntropyBackwardNode : public Node {
 
     void backward(const Tensor& grad_output) override;
 };
+
+class ReshapeBackwardNode : public Node {
+   private:
+    Tensor input_;
+    std::vector<size_t> input_shape_;
+
+   public:
+    explicit ReshapeBackwardNode(const Tensor& input);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
+class PermuteBackwardNode : public Node {
+   private:
+    Tensor input_;
+    std::vector<size_t> inverse_dims_;
+
+   public:
+    PermuteBackwardNode(const Tensor& input, const std::vector<size_t>& dims);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
 }  // namespace mt

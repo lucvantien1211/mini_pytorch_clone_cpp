@@ -86,8 +86,8 @@ TEST(SumBackwardTest, HandlesNonContiguousInput) {
 
     out.backward_propagate(grad);
 
-    expect_shape(x.grad(), {2, 3});
-    expect_values(x.grad(), {2.0f, 2.0f, 2.0f, 3.0f, 3.0f, 3.0f});
+    expect_shape(base.grad(), {3, 2});
+    expect_values(base.grad(), {2.0f, 3.0f, 2.0f, 3.0f, 2.0f, 3.0f});
 }
 
 TEST(SumBackwardTest, DoesNotPropagateToInputWithoutGrad) {
@@ -175,7 +175,8 @@ TEST(MeanBackwardTest, HandlesNonContiguousInput) {
 
     y.backward_propagate(grad);
 
-    expect_values(x.grad(), {1.0f, 1.0f, 1.0f, 2.0f, 2.0f, 2.0f});
+    expect_shape(base.grad(), {3, 2});
+    expect_values(base.grad(), {1.0f, 2.0f, 1.0f, 2.0f, 1.0f, 2.0f});
 }
 
 TEST(MeanBackwardTest, DoesNotBuildGraphDuringBackward) {

@@ -63,6 +63,7 @@ add_executable(test_tensor
     tests/autograd/test_reduction_backward.cpp
     tests/autograd/test_unary_ops_backward.cpp
     tests/autograd/test_cross_entropy_loss_backward.cpp
+    tests/autograd/test_view_backward.cpp
 
     tests/nn/test_nn.cpp
 )

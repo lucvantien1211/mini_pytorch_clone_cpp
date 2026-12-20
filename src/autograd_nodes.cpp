@@ -341,4 +341,16 @@ void PermuteBackwardNode::backward(const Tensor& grad_output) {
         input_.backward_propagate(grad_input);
     }
 }
+
+// ExpandBackwardNode
+ExpandBackwardNode::ExpandBackwardNode(const Tensor& input) : input_(input) {}
+
+std::string ExpandBackwardNode::name() const { return "ExpandBackward"; }
+
+void ExpandBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = reduce_to_shape(grad_output, input_.shape());
+        input_.backward_propagate(grad_input);
+    }
+}
 }  // namespace mt

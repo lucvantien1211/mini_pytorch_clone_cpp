@@ -176,4 +176,16 @@ class PermuteBackwardNode : public Node {
     void backward(const Tensor& grad_output) override;
 };
 
+class ExpandBackwardNode : public Node {
+   private:
+    Tensor input_;
+
+   public:
+    ExpandBackwardNode(const Tensor& input);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
 }  // namespace mt

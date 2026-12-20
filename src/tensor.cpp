@@ -337,10 +337,17 @@ Tensor Tensor::expand(const std::vector<size_t>& target_shape) const {
         }
     }
 
+    bool requires_grad = is_grad_enabled() && this->requires_grad();
     auto new_impl = std::make_shared<TensorImpl>(impl_->storage(), target_shape, target_stride,
-                                                 impl_->storage_offset(), impl_->requires_grad());
+                                                 impl_->storage_offset(), requires_grad);
 
-    return Tensor(new_impl);
+    Tensor out(new_impl);
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<ExpandBackwardNode>(*this));
+    }
+
+    return out;
 }
 
 // Operators

@@ -109,3 +109,73 @@ TEST(TransposeBackwardTest, AppliesTransposeAgain) {
     expect_shape(x.grad(), {2, 3});
     expect_values(x.grad(), {1, 3, 5, 2, 4, 6});
 }
+
+TEST(ExpandBackwardTest, ReducesGradientAlongExpandedDimension) {
+    mt::Tensor x({1, 3}, true);
+    set_values(x, {1.0f, 2.0f, 3.0f});
+
+    mt::Tensor y = x.expand({2, 3});
+
+    expect_shape(y, {2, 3});
+    EXPECT_FALSE(y.is_contiguous());
+
+    mt::Tensor loss = y.sum();
+
+    loss.backward();
+
+    expect_shape(x.grad(), {1, 3});
+    expect_values(x.grad(), {2.0f, 2.0f, 2.0f});
+}
+
+TEST(ExpandBackwardTest, ReducesGradientAlongMultipleExpandedDimensions) {
+    mt::Tensor x({1, 1, 2}, true);
+    set_values(x, {1.0f, 2.0f});
+
+    mt::Tensor y = x.expand({2, 3, 2});
+
+    mt::Tensor loss = y.sum();
+
+    loss.backward();
+
+    expect_shape(x.grad(), {1, 1, 2});
+    expect_values(x.grad(), {6.0f, 6.0f});
+}
+
+TEST(ExpandBackwardTest, PreservesNonExpandedDimensions) {
+    mt::Tensor x({2, 1, 3}, true);
+    set_values(x, {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f});
+
+    mt::Tensor y = x.expand({2, 4, 3});
+
+    mt::Tensor loss = y.sum();
+
+    loss.backward();
+
+    expect_shape(x.grad(), {2, 1, 3});
+    expect_values(x.grad(), {4.0f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f});
+}
+
+TEST(ExpandBackwardTest, PropagatesThroughIntermediateTensor) {
+    mt::Tensor x({1, 2}, true);
+    set_values(x, {1.0f, 2.0f});
+
+    mt::Tensor y = x.expand({3, 2});
+    mt::Tensor z = y + y;
+
+    mt::Tensor loss = z.sum();
+
+    loss.backward();
+    expect_values(x.grad(), {6.0f, 6.0f});
+}
+
+TEST(ExpandBackwardTest, GradientComputationDoesNotBuildGraph) {
+    mt::Tensor x({1, 2}, true);
+    set_values(x, {1.0f, 2.0f});
+
+    mt::Tensor y = x.expand({3, 2});
+    mt::Tensor loss = y.sum();
+
+    loss.backward();
+
+    EXPECT_FALSE(x.grad().requires_grad());
+}

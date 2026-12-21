@@ -353,4 +353,29 @@ void ExpandBackwardNode::backward(const Tensor& grad_output) {
         input_.backward_propagate(grad_input);
     }
 }
+
+// SqueezeBackwardNode
+SqueezeBackwardNode::SqueezeBackwardNode(const Tensor& input) : input_(input) {}
+
+std::string SqueezeBackwardNode::name() const { return "SqueezeBackward"; }
+
+void SqueezeBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = grad_output.reshape(input_.shape());
+        input_.backward_propagate(grad_input);
+    }
+}
+
+// UnsqueezeBackwardNode
+UnsqueezeBackwardNode::UnsqueezeBackwardNode(const Tensor& input, size_t dim)
+    : input_(input), dim_(dim) {}
+
+std::string UnsqueezeBackwardNode::name() const { return "UnsqueezeBackward"; }
+
+void UnsqueezeBackwardNode::backward(const Tensor& grad_output) {
+    if (input_.requires_grad()) {
+        Tensor grad_input = grad_output.squeeze(dim_);
+        input_.backward_propagate(grad_input);
+    }
+}
 }  // namespace mt

@@ -188,4 +188,29 @@ class ExpandBackwardNode : public Node {
     void backward(const Tensor& grad_output) override;
 };
 
+class SqueezeBackwardNode : public Node {
+   private:
+    Tensor input_;
+
+   public:
+    SqueezeBackwardNode(const Tensor& input);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
+class UnsqueezeBackwardNode : public Node {
+   private:
+    Tensor input_;
+    size_t dim_;
+
+   public:
+    UnsqueezeBackwardNode(const Tensor& input, size_t dim);
+
+    std::string name() const override;
+
+    void backward(const Tensor& grad_output) override;
+};
+
 }  // namespace mt

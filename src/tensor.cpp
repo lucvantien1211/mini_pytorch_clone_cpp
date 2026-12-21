@@ -274,14 +274,21 @@ Tensor Tensor::transpose(size_t dim0, size_t dim1) const {
 }
 
 Tensor Tensor::squeeze() const {
+    bool requires_grad = is_grad_enabled() && this->requires_grad();
     std::vector<size_t> singleton_dims = find_singleton_dims(shape());
     std::vector<size_t> new_shape = remove_dims(shape(), singleton_dims);
     std::vector<size_t> new_stride = remove_dims(stride(), singleton_dims);
 
     auto new_impl = std::make_shared<TensorImpl>(impl_->storage(), new_shape, new_stride,
-                                                 impl_->storage_offset(), impl_->requires_grad());
+                                                 impl_->storage_offset(), requires_grad);
 
-    return Tensor(new_impl);
+    Tensor out(new_impl);
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<SqueezeBackwardNode>(*this));
+    }
+
+    return out;
 }
 
 Tensor Tensor::squeeze(size_t dim) const {
@@ -292,18 +299,27 @@ Tensor Tensor::squeeze(size_t dim) const {
         return *this;
     }
 
+    bool requires_grad = is_grad_enabled() && this->requires_grad();
     std::vector<size_t> new_shape = remove_dims(shape(), {dim});
     std::vector<size_t> new_stride = remove_dims(stride(), {dim});
     auto new_impl = std::make_shared<TensorImpl>(impl_->storage(), new_shape, new_stride,
-                                                 impl_->storage_offset(), impl_->requires_grad());
+                                                 impl_->storage_offset(), requires_grad);
 
-    return Tensor(new_impl);
+    Tensor out(new_impl);
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<SqueezeBackwardNode>(*this));
+    }
+
+    return out;
 }
 
 Tensor Tensor::unsqueeze(size_t dim) const {
     if (dim > ndim()) {
         throw std::out_of_range("Dimension index out of range");
     }
+
+    bool requires_grad = is_grad_enabled() && this->requires_grad();
 
     std::vector<size_t> new_shape = insert_dim(shape(), dim, 1);
 
@@ -312,9 +328,15 @@ Tensor Tensor::unsqueeze(size_t dim) const {
     std::vector<size_t> new_stride = insert_dim(stride(), dim, stride_to_add);
 
     auto new_impl = std::make_shared<TensorImpl>(impl_->storage(), new_shape, new_stride,
-                                                 impl_->storage_offset(), impl_->requires_grad());
+                                                 impl_->storage_offset(), requires_grad);
 
-    return Tensor(new_impl);
+    Tensor out(new_impl);
+
+    if (requires_grad) {
+        out.impl_->set_grad_fn(std::make_shared<UnsqueezeBackwardNode>(*this, dim));
+    }
+
+    return out;
 }
 
 Tensor Tensor::expand(const std::vector<size_t>& target_shape) const {

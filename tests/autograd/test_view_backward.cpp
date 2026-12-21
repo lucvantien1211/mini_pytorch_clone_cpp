@@ -179,3 +179,100 @@ TEST(ExpandBackwardTest, GradientComputationDoesNotBuildGraph) {
 
     EXPECT_FALSE(x.grad().requires_grad());
 }
+
+TEST(SqueezeBackwardTest, RestoresDimensionAfterBackward) {
+    mt::Tensor x({2, 1, 3}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.squeeze(1);
+    expect_shape(y, {2, 3});
+
+    mt::Tensor loss = y.sum();
+    loss.backward();
+
+    expect_shape(x.grad(), {2, 1, 3});
+    expect_values(x.grad(), {1, 1, 1, 1, 1, 1});
+}
+
+TEST(SqueezeBackwardTest, RestoresAllSingletonDimensions) {
+    mt::Tensor x({1, 2, 1, 3, 1}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.squeeze();
+    expect_shape(y, {2, 3});
+
+    mt::Tensor loss = y.sum();
+    loss.backward();
+
+    expect_shape(x.grad(), {1, 2, 1, 3, 1});
+    expect_values(x.grad(), {1, 1, 1, 1, 1, 1});
+}
+
+TEST(SqueezeBackwardTest, HandlesNonSingletonDimension) {
+    mt::Tensor x({2, 3}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.squeeze(1);
+    expect_shape(y, {2, 3});
+
+    mt::Tensor loss = y.sum();
+    loss.backward();
+
+    expect_shape(x.grad(), {2, 3});
+    expect_values(x.grad(), {1, 1, 1, 1, 1, 1});
+}
+
+TEST(UnsqueezeBackwardTest, RemovesInsertedDimensionAfterBackward) {
+    mt::Tensor x({2, 3}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.unsqueeze(1);
+    expect_shape(y, {2, 1, 3});
+
+    mt::Tensor loss = y.sum();
+    loss.backward();
+
+    expect_shape(x.grad(), {2, 3});
+    expect_values(x.grad(), {1, 1, 1, 1, 1, 1});
+}
+
+TEST(UnsqueezeBackwardTest, HandlesInsertionAtBeginning) {
+    mt::Tensor x({2, 3}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.unsqueeze(0);
+    expect_shape(y, {1, 2, 3});
+
+    mt::Tensor loss = y.sum();
+    loss.backward();
+
+    expect_shape(x.grad(), {2, 3});
+    expect_values(x.grad(), {1, 1, 1, 1, 1, 1});
+}
+
+TEST(UnsqueezeBackwardTest, HandlesInsertionAtEnd) {
+    mt::Tensor x({2, 3}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.unsqueeze(2);
+    expect_shape(y, {2, 3, 1});
+
+    mt::Tensor loss = y.sum();
+    loss.backward();
+
+    expect_shape(x.grad(), {2, 3});
+    expect_values(x.grad(), {1, 1, 1, 1, 1, 1});
+}
+
+TEST(UnsqueezeBackwardTest, PropagatesThroughIntermediateOperations) {
+    mt::Tensor x({2, 3}, true);
+    set_values(x, {1, 2, 3, 4, 5, 6});
+
+    mt::Tensor y = x.unsqueeze(1);
+    mt::Tensor z = y + y;
+
+    mt::Tensor loss = z.sum();
+    loss.backward();
+
+    expect_values(x.grad(), {2, 2, 2, 2, 2, 2});
+}

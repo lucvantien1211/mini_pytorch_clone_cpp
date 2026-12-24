@@ -24,6 +24,7 @@ add_library(mini_torch STATIC
     src/nn.cpp
     src/autograd_nodes.cpp
     src/loss.cpp
+    src/optim.cpp
 )
 
 # =========================================
@@ -66,6 +67,8 @@ add_executable(test_tensor
     tests/autograd/test_view_backward.cpp
 
     tests/nn/test_nn.cpp
+
+    tests/optim/test_sgd.cpp
 )
 
 target_link_libraries(test_tensor
